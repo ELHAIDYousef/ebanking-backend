@@ -40,6 +40,7 @@ public class BankAccountServiceImpl implements BankAccountService {
     public CustomerDTO saveCustomer(CustomerDTO customerDTO) {
         log.info("Saving new customer: {}", customerDTO.getName());
         Customer customer = mapper.fromCustomerDTO(customerDTO);
+        customer.setId(null); // ← add this line
         Customer savedCustomer = customerRepository.save(customer);
         return mapper.fromCustomer(savedCustomer);
     }
