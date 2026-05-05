@@ -1,0 +1,9 @@
+package ma.enset.ebanking_backend.enums;
+
+/**
+ * @author ELHAID Yousef
+ **/
+public enum OperationType {
+    DEBIT,
+    CREDIT
+}
