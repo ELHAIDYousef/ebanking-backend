@@ -1,20 +1,21 @@
 package ma.enset.ebanking_backend;
 
-import ma.enset.ebanking_backend.dto.*;
-import ma.enset.ebanking_backend.entity.*;
-import ma.enset.ebanking_backend.enums.AccountStatus;
-import ma.enset.ebanking_backend.enums.OperationType;
+import ma.enset.ebanking_backend.dto.BankAccountDTO;
+import ma.enset.ebanking_backend.dto.CurrentBankAccountDTO;
+import ma.enset.ebanking_backend.dto.CustomerDTO;
+import ma.enset.ebanking_backend.dto.SavingBankAccountDTO;
+import ma.enset.ebanking_backend.entity.User;
 import ma.enset.ebanking_backend.exception.CustomerNotFoundException;
-import ma.enset.ebanking_backend.repository.*;
+import ma.enset.ebanking_backend.repository.CustomerRepository;
+import ma.enset.ebanking_backend.repository.UserRepository;
 import ma.enset.ebanking_backend.service.BankAccountService;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
-import java.util.Date;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 /**
@@ -27,10 +28,17 @@ public class EbankingBackendApplication {
 		SpringApplication.run(EbankingBackendApplication.class, args);
 	}
 
-	// ─── Active: uses service layer (DTOs) ────────────────────
 	@Bean
-	CommandLineRunner commandLineRunner(BankAccountService bankAccountService) {
+	CommandLineRunner commandLineRunner(
+			BankAccountService bankAccountService,
+			CustomerRepository customerRepository) {
 		return args -> {
+
+			// Only seed if database is empty
+			if (customerRepository.count() > 0) {
+				System.out.println("Data already exists — skipping seed.");
+				return;
+			}
 
 			// Create customers
 			Stream.of("Hassan", "Imane", "Mohamed").forEach(name -> {
@@ -40,7 +48,7 @@ public class EbankingBackendApplication {
 				bankAccountService.saveCustomer(customer);
 			});
 
-			// Create one current + one saving account per customer
+			// Create accounts
 			bankAccountService.listCustomers().forEach(customer -> {
 				try {
 					bankAccountService.saveCurrentBankAccount(
@@ -54,7 +62,7 @@ public class EbankingBackendApplication {
 				}
 			});
 
-			// Do 10 credit + debit operations per account
+			// Create operations
 			List<BankAccountDTO> bankAccounts = bankAccountService.bankAccountList();
 			for (BankAccountDTO bankAccount : bankAccounts) {
 				for (int i = 0; i < 10; i++) {
@@ -79,53 +87,33 @@ public class EbankingBackendApplication {
 		};
 	}
 
-	// ─── Inactive: DAO testing phase (kept for reference) ─────
-	// Remove @Bean so this never runs in production
-	CommandLineRunner start(
-			CustomerRepository customerRepository,
-			BankAccountRepository bankAccountRepository,
-			AccountOperationRepository accountOperationRepository) {
+	@Bean
+	CommandLineRunner createDefaultUsers(
+			UserRepository userRepository,
+			PasswordEncoder passwordEncoder) {
 		return args -> {
 
-			Stream.of("Hassan", "Yassine", "Aicha").forEach(name -> {
-				Customer customer = new Customer();
-				customer.setName(name);
-				customer.setEmail(name + "@gmail.com");
-				customerRepository.save(customer);
-			});
+			// Only create users if none exist
+			if (userRepository.count() > 0) {
+				System.out.println("Users already exist — skipping.");
+				return;
+			}
 
-			customerRepository.findAll().forEach(cust -> {
-				CurrentAccount currentAccount = new CurrentAccount();
-				currentAccount.setId(UUID.randomUUID().toString());
-				currentAccount.setBalance(Math.random() * 90000);
-				currentAccount.setCreatedAt(new Date());
-				currentAccount.setStatus(AccountStatus.CREATED);
-				currentAccount.setCustomer(cust);
-				currentAccount.setOverDraft(9000);
-				bankAccountRepository.save(currentAccount);
+			userRepository.save(User.builder()
+					.username("admin")
+					.password(passwordEncoder.encode("admin123"))
+					.email("admin@ebanking.com")
+					.roles(List.of("ADMIN", "USER"))
+					.build());
 
-				SavingAccount savingAccount = new SavingAccount();
-				savingAccount.setId(UUID.randomUUID().toString());
-				savingAccount.setBalance(Math.random() * 90000);
-				savingAccount.setCreatedAt(new Date());
-				savingAccount.setStatus(AccountStatus.CREATED);
-				savingAccount.setCustomer(cust);
-				savingAccount.setInterestRate(5.5);
-				bankAccountRepository.save(savingAccount);
-			});
+			userRepository.save(User.builder()
+					.username("user")
+					.password(passwordEncoder.encode("user123"))
+					.email("user@ebanking.com")
+					.roles(List.of("USER"))
+					.build());
 
-			bankAccountRepository.findAll().forEach(acc -> {
-				for (int i = 0; i < 10; i++) {
-					AccountOperation accountOperation = new AccountOperation();
-					accountOperation.setOperationDate(new Date());
-					accountOperation.setAmount(Math.random() * 12000);
-					accountOperation.setType(
-							Math.random() > 0.5 ? OperationType.DEBIT : OperationType.CREDIT
-					);
-					accountOperation.setBankAccount(acc);
-					accountOperationRepository.save(accountOperation);
-				}
-			});
+			System.out.println("Default users created.");
 		};
 	}
 }

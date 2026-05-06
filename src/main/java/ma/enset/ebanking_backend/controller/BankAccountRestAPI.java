@@ -5,7 +5,12 @@ import lombok.extern.slf4j.Slf4j;
 import ma.enset.ebanking_backend.dto.*;
 import ma.enset.ebanking_backend.exception.*;
 import ma.enset.ebanking_backend.service.BankAccountService;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import ma.enset.ebanking_backend.dto.CurrentBankAccountDTO;
+import ma.enset.ebanking_backend.dto.SavingBankAccountDTO;
+import ma.enset.ebanking_backend.exception.CustomerNotFoundException;
+import org.springframework.web.bind.annotation.ResponseStatus;
 
 import java.util.List;
 
@@ -76,6 +81,30 @@ public class BankAccountRestAPI {
                 transferRequestDTO.getAccountSource(),
                 transferRequestDTO.getAccountDestination(),
                 transferRequestDTO.getAmount()
+        );
+    }
+
+    @PostMapping("/current")
+    @ResponseStatus(HttpStatus.CREATED)
+    public CurrentBankAccountDTO saveCurrentAccount(
+            @RequestParam double initialBalance,
+            @RequestParam double overDraft,
+            @RequestParam Long customerId)
+            throws CustomerNotFoundException {
+        return bankAccountService.saveCurrentBankAccount(
+                initialBalance, overDraft, customerId
+        );
+    }
+
+    @PostMapping("/saving")
+    @ResponseStatus(HttpStatus.CREATED)
+    public SavingBankAccountDTO saveSavingAccount(
+            @RequestParam double initialBalance,
+            @RequestParam double interestRate,
+            @RequestParam Long customerId)
+            throws CustomerNotFoundException {
+        return bankAccountService.saveSavingBankAccount(
+                initialBalance, interestRate, customerId
         );
     }
 }
