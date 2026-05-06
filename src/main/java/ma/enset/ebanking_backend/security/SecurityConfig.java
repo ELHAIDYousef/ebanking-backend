@@ -49,12 +49,14 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/chat/**").permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/customers").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/customers/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/customers/**").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/accounts/current").hasAuthority("ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/accounts/saving").hasAuthority("ADMIN")
+
                         .anyRequest().authenticated()
                 )
                 .sessionManagement(s -> s
